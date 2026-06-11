@@ -1,0 +1,271 @@
+
+<style>
+  #game { font-family: var(--font-sans); padding: 1rem 0; max-width: 680px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .hud { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 8px 14px; font-size: 13px; color: var(--color-text-secondary); min-width: 80px; }
+  .stat span { display: block; font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+  .scene-box { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .scene-tag { font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-tertiary); margin-bottom: 6px; }
+  .scene-title { font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin: 0 0 10px; }
+  .scene-desc { font-size: 15px; color: var(--color-text-secondary); line-height: 1.65; margin: 0; }
+  .choices { display: flex; flex-direction: column; gap: 10px; }
+  .choice-btn { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; text-align: left; cursor: pointer; font-family: var(--font-sans); font-size: 14px; color: var(--color-text-primary); transition: background .12s, border-color .12s; display: flex; gap: 12px; align-items: flex-start; }
+  .choice-btn:hover { background: var(--color-background-secondary); border-color: var(--color-border-primary); }
+  .choice-btn:active { transform: scale(0.99); }
+  .choice-icon { font-size: 18px; margin-top: 1px; flex-shrink: 0; }
+  .choice-text strong { display: block; font-weight: 500; margin-bottom: 2px; }
+  .choice-text small { color: var(--color-text-secondary); font-size: 12px; }
+  .feedback-box { border-radius: var(--border-radius-md); padding: 12px 16px; margin-bottom: 1rem; font-size: 14px; line-height: 1.6; }
+  .fb-good { background: #EAF3DE; color: #3B6D11; border: 0.5px solid #97C459; }
+  .fb-bad { background: #FCEBEB; color: #A32D2D; border: 0.5px solid #F09595; }
+  .fb-neutral { background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); }
+  .tip-box { background: #E6F1FB; color: #0C447C; border: 0.5px solid #85B7EB; border-radius: var(--border-radius-md); padding: 10px 14px; font-size: 13px; margin-bottom: 1rem; }
+  .continue-btn { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 11px 22px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: var(--font-sans); color: var(--color-text-primary); }
+  .continue-btn:hover { background: var(--color-background-secondary); }
+  .end-box { text-align: center; padding: 2rem 1rem; }
+  .end-rank { font-size: 48px; margin-bottom: .5rem; }
+  .end-title { font-size: 22px; font-weight: 500; margin: 0 0 8px; }
+  .end-sub { font-size: 15px; color: var(--color-text-secondary); margin: 0 0 1.5rem; }
+  .restart-btn { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 12px 28px; font-size: 15px; font-weight: 500; cursor: pointer; font-family: var(--font-sans); color: var(--color-text-primary); }
+  .restart-btn:hover { background: var(--color-background-secondary); }
+  .progress-bar { height: 3px; background: var(--color-border-tertiary); border-radius: 2px; margin-bottom: 1.25rem; overflow: hidden; }
+  .progress-fill { height: 100%; background: #378ADD; border-radius: 2px; transition: width .4s; }
+  .chapter-label { font-size: 12px; color: var(--color-text-tertiary); text-align: right; margin-top: 4px; }
+</style>
+
+<div id="game">
+  <h2 class="sr-only">Innovation Tycoon — poduzetnicka igra odluka</h2>
+
+  <div id="screen-intro" class="screen active">
+    <div class="scene-box" style="text-align:center; padding: 2rem 1.5rem;">
+      <div style="font-size: 52px; margin-bottom: 1rem;"><i class="ti ti-bulb" style="font-size:52px; color:#378ADD" aria-hidden="true"></i></div>
+      <div class="scene-title" style="font-size:26px;">Innovation Tycoon</div>
+      <p class="scene-desc" style="margin-bottom:1.5rem;">Počinješ s idejom, laptopom i garažom. Možeš završiti kao legenda — ili s praznim džepovima. Svaka odluka te uči nešto o poduzetništvu.</p>
+      <button class="restart-btn" onclick="startGame()"><i class="ti ti-player-play" aria-hidden="true"></i> Pokreni avanturu</button>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen">
+    <div class="hud">
+      <div class="stat">💰 Novac<span id="hud-money">500 €</span></div>
+      <div class="stat"><i class="ti ti-heart" aria-hidden="true" style="color:#E24B4A"></i> Energija<span id="hud-energy">100%</span></div>
+      <div class="stat"><i class="ti ti-star" aria-hidden="true" style="color:#BA7517"></i> Reputacija<span id="hud-rep">0</span></div>
+      <div class="stat"><i class="ti ti-chart-line" aria-hidden="true" style="color:#1D9E75"></i> Rast<span id="hud-growth">0%</span></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="chapter-label" id="chapter-label">Poglavlje 1 / 8</div>
+    <div id="feedback-area"></div>
+    <div class="scene-box">
+      <div class="scene-tag" id="scene-tag">Početak</div>
+      <div class="scene-title" id="scene-title">Učitavanje...</div>
+      <p class="scene-desc" id="scene-desc"></p>
+    </div>
+    <div id="tip-area"></div>
+    <div class="choices" id="choices"></div>
+  </div>
+
+  <div id="screen-end" class="screen">
+    <div class="scene-box end-box">
+      <div class="end-rank" id="end-icon"></div>
+      <div class="end-title" id="end-title"></div>
+      <p class="end-sub" id="end-sub"></p>
+      <div class="hud" style="justify-content:center; margin-bottom:1.5rem;">
+        <div class="stat">💰<span id="end-money"></span></div>
+        <div class="stat">⭐<span id="end-rep"></span></div>
+        <div class="stat">📈<span id="end-growth"></span></div>
+      </div>
+      <div id="end-lesson" class="tip-box" style="text-align:left; margin-bottom:1.5rem;"></div>
+      <button class="restart-btn" onclick="startGame()"><i class="ti ti-refresh" aria-hidden="true"></i> Igraj opet</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SCENES = [
+  {
+    id: 0, tag: "🏠 Garaža, dan 1", title: "Iskra ideje",
+    desc: "Sjediš u garaži s laptopom i 500€. Imaš ideju za aplikaciju koja pomaže studentima organizirati učenje. Nitko još ne zna za tebe. Što je prvi korak?",
+    tip: "💡 Poduzetništvo kreće od validacije — provjeri ima li netko problem koji rješavaš prije nego izgradišuprodukt.",
+    choices: [
+      { icon: "🛠️", label: "Odmah počni kodirati", desc: "Potrošiš 3 tjedna na MVP", effect: { money: -200, energy: -20, rep: 5, growth: 5 }, feedback: "good", msg: "Imaš nešto opipljivo! Ali nisi siguran hoće li korisnici htjeti koristiti to.", nextFeedback: "neutral" },
+      { icon: "🗣️", label: "Razgovaraj s 10 studenata", desc: "Istražuješ problem direktno", effect: { money: -20, energy: -5, rep: 10, growth: 10 }, feedback: "good", msg: "Otkrivaš da studenti zapravo više pate od prokrastinacije nego organizacije. Prilagodiš ideju — ovo je customer discovery! 🎯", nextFeedback: "good" },
+      { icon: "📝", label: "Napiši poslovni plan", desc: "Formaliziraš ideju na papiru", effect: { money: 0, energy: -10, rep: 3, growth: 2 }, feedback: "neutral", msg: "Dobar plan, ali bez povratnih informacija stvarnog tržišta plan je samo pretpostavka.", nextFeedback: "neutral" }
+    ]
+  },
+  {
+    id: 1, tag: "⚡ Tjedan 2", title: "Prva kriza",
+    desc: "Tvoj jedini suosnivač kaže da odustaje — ima posao u velikoj firmi. Ostaješ sam s polovičnim prototipom. Rok do prvog pitcha je za 2 tjedna.",
+    tip: "💡 Odabir suosnivača jedna je od najvažnijih odluka u startupu. Motivacija i vrijednosti moraju se podudarati.",
+    choices: [
+      { icon: "😤", label: "Nastavi sam i pojačaj tempo", desc: "Raditi 14h/dan do roka", effect: { money: 0, energy: -30, rep: 5, growth: 8 }, feedback: "neutral", msg: "Uspiješ napraviti demo, ali si iscrpljen. Burnout je realan rizik za poduzetnike.", nextFeedback: "neutral" },
+      { icon: "🤝", label: "Traži novog suosnivača brzo", desc: "Objavi na LinkedIn i Reddit-u", effect: { money: -50, energy: -5, rep: 8, growth: 5 }, feedback: "good", msg: "Nalaziš dizajnera sa iskustvom. Komplementarne vještine jačaju tim!", nextFeedback: "good" },
+      { icon: "📅", label: "Odgodi pitch za 2 tjedna", desc: "Nemaš gotov produkt", effect: { money: 0, energy: 5, rep: -5, growth: 0 }, feedback: "bad", msg: "Investitori ne vole čekanje bez razloga. Gube povjerenje.", nextFeedback: "bad" }
+    ]
+  },
+  {
+    id: 2, tag: "📊 Tjedan 4", title: "Prve mušterije",
+    desc: "Prototip je gotov! Imaš 3 načina da priviučeš prvih 100 korisnika. Svaki košta vrijeme ili novac.",
+    tip: "💡 Rast ne dolazi sam. U ranoj fazi foundera, growth hacking je ručan posao — direktno contactiranje, zajednice, WOM.",
+    choices: [
+      { icon: "📢", label: "Plati oglašavanje na Instagramu", desc: "200€ za kampanju", effect: { money: -200, energy: -5, rep: 5, growth: 15 }, feedback: "neutral", msg: "Dobivaš 80 korisnika, ali CAC (cijena po korisniku) je previsoka za ovu fazu.", nextFeedback: "neutral" },
+      { icon: "🏫", label: "Idi osobno po fakultetima", desc: "Direktno pitaj studente", effect: { money: -30, energy: -20, rep: 15, growth: 20 }, feedback: "good", msg: "Skupiš 120 prvih korisnika i dobiješ neprocjenjivu povratnu informaciju. Organic growth FTW! 📈", nextFeedback: "good" },
+      { icon: "🤳", label: "Pošalji influenceru na TikToku", desc: "Besplatno korištenje za promociju", effect: { money: -80, energy: -5, rep: 10, growth: 12 }, feedback: "neutral", msg: "Dobar doseg, ali korisnici od influencera brzo odlaze ako produkt nije odličan.", nextFeedback: "neutral" }
+    ]
+  },
+  {
+    id: 3, tag: "💼 Tjedan 6", title: "Investitor na horizontu",
+    desc: "Angel investitor želi se naći s tobom. Ima 50.000€. Želi 40% udjela tvrtke. Tvoja procjena je 100.000€.",
+    tip: "💡 Valuacija u ranoj fazi je pregovori, ne matematika. Pripremi se s podacima — brojevima korisnika, rastom, retencijom.",
+    choices: [
+      { icon: "🤝", label: "Pristani na 40%", desc: "Brzi novac, ali gubi kontrolu", effect: { money: 40000, energy: 5, rep: 10, growth: 10 }, feedback: "bad", msg: "Dobiješ novac, ali predaješ previše kontrole prerano. Slijedeća runda će biti teška.", nextFeedback: "bad" },
+      { icon: "📊", label: "Pregovaraj na 20% za 50k€", desc: "Pripremi pitch s podacima", effect: { money: 45000, energy: -10, rep: 20, growth: 20 }, feedback: "good", msg: "Odlično! Investitor cijeni tvoju pripremljenost i pristaje. Dobiješ novac i zadržiš kontrolu. 🎉", nextFeedback: "good" },
+      { icon: "🚶", label: "Odbij i traži više evaluacije", desc: "Čekaš bolju ponudu", effect: { money: -100, energy: 0, rep: 5, growth: 0 }, feedback: "neutral", msg: "Možda si u pravu, ali bez kapitala rast stagnira. Timing je važan.", nextFeedback: "neutral" }
+    ]
+  },
+  {
+    id: 4, tag: "🔥 Tjedan 9", title: "Konkurencija udara",
+    desc: "Velika firma objavljuje sličnu aplikaciju — besplatno. Korisnici počinju odlaziti. Imaš 2 tjedna da reaguješ.",
+    tip: "💡 Kao startup, ne možeš pobijediti veliku firmu u resurse. Pobjeđuješ brzinom, fokusiranom nišom i boljim korisničkim iskustvom.",
+    choices: [
+      { icon: "⚔️", label: "Napravi i ti besplatnu verziju", desc: "Matchaj ih direktno", effect: { money: -5000, energy: -15, rep: 0, growth: -10 }, feedback: "bad", msg: "Ušao si u rat cijenama koji ne možeš dugoročno dobiti. Prihodi padaju.", nextFeedback: "bad" },
+      { icon: "🎯", label: "Dublje idi u nišu", desc: "Fokus na medicinske studente", effect: { money: -1000, energy: -10, rep: 15, growth: 25 }, feedback: "good", msg: "Genijalno! Medicinski studenti imaju posebne potrebe koje opća aplikacija ne rješava. Postajete #1 u niši. 🩺", nextFeedback: "good" },
+      { icon: "🤜", label: "Kontaktiraj veliku firmu za partnerstvo", desc: "Ako ne možeš pobijediti — pridruži se", effect: { money: 2000, energy: -5, rep: 10, growth: 5 }, feedback: "neutral", msg: "Sklopite deal, ali izgubite neovisnost u razvoju. Kompromis.", nextFeedback: "neutral" }
+    ]
+  },
+  {
+    id: 5, tag: "📰 Tjedan 12", title: "Mediji i PR",
+    desc: "Novinar TechCrunch-a želi intervju. Imaš impresivne brojke, ali i neke bugove u produktu. Izlaziš javno?",
+    tip: "💡 PR može ubrzati rast, ali i uništiti startup ako je produkt nezreo. 'Launch before you're ready' je dvojni mač.",
+    choices: [
+      { icon: "📣", label: "Prihvati intervju odmah", desc: "Visibility je sve!", effect: { money: 0, energy: -5, rep: 25, growth: 30 }, feedback: "good", msg: "Članak izlazi i dobivaš 500 novih korisnika! Bugovi postoje ali tim ih brzo fixa. Momentum je ključan.", nextFeedback: "good" },
+      { icon: "🛠️", label: "Odgodi dok ne fixaš bugove", desc: "Još 2 tjedna poliranja", effect: { money: 0, energy: -15, rep: 10, growth: 10 }, feedback: "neutral", msg: "Dolaziš spreman, ali novinar je već objavio drugu priču. Prozor se zatvorio.", nextFeedback: "neutral" },
+      { icon: "🎤", label: "Prihvati ali budi transparentan o stanju", desc: "Pokaži roadmap, ne samo uspjehe", effect: { money: 0, energy: -5, rep: 30, growth: 20 }, feedback: "good", msg: "Autentičnost osvaja! Zajednica te hvali zbog iskrenosti. Reputacija raste brže od metrika.", nextFeedback: "good" }
+    ]
+  },
+  {
+    id: 6, tag: "🌍 Tjedan 16", title: "Skaliranje",
+    desc: "Imaš 2.000 plaćenih korisnika i stabilne prihode. Možeš skalirati na EU tržište ili produbiti produkt za domaće tržište.",
+    tip: "💡 Skalirati prerano jedna je od top 5 grešaka startupa. Provjeri: je li produkt zaista spreman za novo tržište?",
+    choices: [
+      { icon: "🌍", label: "Agresivno u EU odmah", desc: "Velicko tržište = veliki rizik", effect: { money: -15000, energy: -25, rep: 10, growth: 20 }, feedback: "neutral", msg: "Dolaziš na EU, ali lokalizacija, pravni zahtjevi i support koštaju više nego si planirao.", nextFeedback: "neutral" },
+      { icon: "🔬", label: "Dublje razvij produkt", desc: "AI funkcije, bolji onboarding", effect: { money: -5000, energy: -15, rep: 20, growth: 30 }, feedback: "good", msg: "Ulaganje u produkt povećava retention za 40%. Korisnici ostaju i plaćaju više. Kvaliteta > kvantiteta.", nextFeedback: "good" },
+      { icon: "🤝", label: "Nađi lokalnog partnera za EU", desc: "Smanjiš rizik, dijeliš profit", effect: { money: -3000, energy: -10, rep: 25, growth: 25 }, feedback: "good", msg: "Pametan potez! Partner donosi lokalno znanje i mreže. Sporiji ali stabilniji rast.", nextFeedback: "good" }
+    ]
+  },
+  {
+    id: 7, tag: "🏁 Kraj putovanja", title: "Velika ponuda",
+    desc: "Korporacija nudi akviziciju — 1.2 milijuna eura za 100% tvrtke. Ili možeš nastaviti samostalno prema Series A rundi financiranja.",
+    tip: "💡 Exit ili rast — nema krivog odgovora. Sve ovisi o tvojim osobnim ciljevima i viziji za produkt.",
+    choices: [
+      { icon: "💰", label: "Prodaj za 1.2M€", desc: "Uzmi novac i počni sljedeći projekt", effect: { money: 800000, energy: 20, rep: 30, growth: 0 }, feedback: "good", msg: "Čestitamo! Uspješan exit. Koristiš iskustvo i kapital za sljedeći startup. Serijski poduzetnik! 🎊", nextFeedback: "good" },
+      { icon: "🚀", label: "Odbij i idi na Series A", desc: "Tražiš 500k€ za 15%", effect: { money: 300000, energy: -15, rep: 40, growth: 50 }, feedback: "good", msg: "Ambiciozan potez! Dobivaš veći kapital i visoku evaluaciju. Rizičnije, ali potencijal je ogroman.", nextFeedback: "good" },
+      { icon: "🧘", label: "Ostani bootstrapped", desc: "Rasti organsky, bez vanjskog novca", effect: { money: 50000, energy: 10, rep: 35, growth: 20 }, feedback: "neutral", msg: "Kontrola i neovisnost. Sporiji rast, ali tvrtka je 100% tvoja. Mnogi uspješni SaaS-ovi rade ovako.", nextFeedback: "neutral" }
+    ]
+  }
+];
+
+let state = {};
+let currentScene = 0;
+let feedbackQueue = null;
+
+function startGame() {
+  state = { money: 500, energy: 100, rep: 0, growth: 0 };
+  currentScene = 0;
+  feedbackQueue = null;
+  document.getElementById("screen-intro").classList.remove("active");
+  document.getElementById("screen-end").classList.remove("active");
+  document.getElementById("screen-game").classList.add("active");
+  renderScene();
+}
+
+function renderScene() {
+  const s = SCENES[currentScene];
+  const pct = Math.round((currentScene / SCENES.length) * 100);
+  document.getElementById("progress-fill").style.width = pct + "%";
+  document.getElementById("chapter-label").textContent = "Poglavlje " + (currentScene + 1) + " / " + SCENES.length;
+  document.getElementById("scene-tag").textContent = s.tag;
+  document.getElementById("scene-title").textContent = s.title;
+  document.getElementById("scene-desc").textContent = s.desc;
+  document.getElementById("tip-area").innerHTML = '<div class="tip-box"><i class="ti ti-school" aria-hidden="true"></i> ' + s.tip + '</div>';
+  document.getElementById("feedback-area").innerHTML = "";
+  updateHUD();
+  const choicesEl = document.getElementById("choices");
+  choicesEl.innerHTML = "";
+  s.choices.forEach((c, i) => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.innerHTML = '<span class="choice-icon" aria-hidden="true">' + c.icon + '</span><span class="choice-text"><strong>' + c.label + '</strong><small>' + c.desc + '</small></span>';
+    btn.onclick = () => choose(i);
+    choicesEl.appendChild(btn);
+  });
+}
+
+function choose(idx) {
+  const s = SCENES[currentScene];
+  const c = s.choices[idx];
+  state.money += c.effect.money;
+  state.energy = Math.max(0, Math.min(100, state.energy + c.effect.energy));
+  state.rep += c.effect.rep;
+  state.growth += c.effect.growth;
+  updateHUD();
+  document.getElementById("choices").innerHTML = "";
+  document.getElementById("tip-area").innerHTML = "";
+  const fbClass = c.feedback === "good" ? "fb-good" : c.feedback === "bad" ? "fb-bad" : "fb-neutral";
+  const fbIcon = c.feedback === "good" ? "✅" : c.feedback === "bad" ? "⚠️" : "ℹ️";
+  document.getElementById("feedback-area").innerHTML =
+    '<div class="feedback-box ' + fbClass + '">' + fbIcon + ' ' + c.msg + '</div>' +
+    '<button class="continue-btn" onclick="nextScene()">Nastavi <i class="ti ti-arrow-right" aria-hidden="true"></i></button>';
+}
+
+function nextScene() {
+  currentScene++;
+  if (currentScene >= SCENES.length) { showEnd(); return; }
+  renderScene();
+}
+
+function updateHUD() {
+  document.getElementById("hud-money").textContent = formatMoney(state.money);
+  document.getElementById("hud-energy").textContent = state.energy + "%";
+  document.getElementById("hud-rep").textContent = state.rep;
+  document.getElementById("hud-growth").textContent = state.growth + "%";
+}
+
+function formatMoney(n) {
+  if (n >= 1000000) return (n/1000000).toFixed(1) + "M €";
+  if (n >= 1000) return (n/1000).toFixed(0) + "k €";
+  return n + " €";
+}
+
+function showEnd() {
+  document.getElementById("screen-game").classList.remove("active");
+  document.getElementById("screen-end").classList.add("active");
+  const score = state.rep + state.growth + (state.energy > 50 ? 20 : 0);
+  let rank, icon, sub, lesson;
+  if (state.money >= 100000 && score >= 150) {
+    rank = "Legenda"; icon = "🏆";
+    sub = "Izgradio si jednog od vodećih ed-tech startupa u regiji.";
+    lesson = "Naučio si: uspjeh dolazi od validacije ideje, izgradnje tima i pametnih pregovora.";
+  } else if (score >= 100) {
+    rank = "Uspješni Founder"; icon = "🚀";
+    sub = "Tvoj startup raste i imaš solidan tim. Dobre su šanse za Series A.";
+    lesson = "Naučio si: konzistentnost i fokus na korisnika donose dugoročan rast.";
+  } else if (score >= 60) {
+    rank = "Iskusni Poduzetnik"; icon = "📈";
+    sub = "Prošao si kroz turbulencije i preživio. Sljedeći startup bit će bolji.";
+    lesson = "Naučio si: greške su normalne — ključno je brzo učiti i adaptirati se.";
+  } else {
+    rank = "Hrabri Starter"; icon = "🌱";
+    sub = "Nisi uspio ovaj put, ali steknuto iskustvo neprocjenjivo je.";
+    lesson = "Naučio si: poduzetništvo je maraton, ne sprint. Probaj opet s novim znanjem.";
+  }
+  document.getElementById("end-icon").textContent = icon;
+  document.getElementById("end-title").textContent = rank;
+  document.getElementById("end-sub").textContent = sub;
+  document.getElementById("end-lesson").innerHTML = "<strong>Lekcija:</strong> " + lesson;
+  document.getElementById("end-money").textContent = formatMoney(state.money);
+  document.getElementById("end-rep").textContent = state.rep + " pts";
+  document.getElementById("end-growth").textContent = state.growth + "%";
+}
+</script>
